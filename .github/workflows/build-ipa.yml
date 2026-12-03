@@ -1,0 +1,85 @@
+name: Build Muse Multi-Account IPA (iOS)
+
+# Build iOS tanpa signing (VM Linux tidak punya Xcode; runner macOS
+# yang membangun). IPA yang dihasilkan TIDAK DITANDATANGANI
+# (unsigned) — tidak bisa dipasang langsung di iPhone biasa tanpa
+# di-sign ulang. Lihat README.md bagian "Cara memasang" untuk
+# 3 jalur instal yang jujur (TestFlight/App Store, sideload,
+# Xcode via kabel USB). Jangan commit sertifikat / provisioning
+# profile / secret apa pun ke repo ini.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "MuseMultiAccount/**"
+      - "MuseMultiAccount.xcodeproj/**"
+      - ".github/workflows/build-ipa.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project MuseMultiAccount.xcodeproj
+
+      - name: Build app (unsigned)
+        run: |
+          xcodebuild -project MuseMultiAccount.xcodeproj \
+            -scheme MuseMultiAccount \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY= \
+            CODE_SIGN_STYLE=Manual \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP="build/DerivedData/Build/Products/Release-iphoneos/MuseMultiAccount.app"
+          test -d "$APP" || { echo "ERROR: .app tidak ditemukan di $APP"; ls -R build/DerivedData/Build/Products/ || true; exit 1; }
+          rm -rf Payload MuseMultiAccount-v0.1.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          /usr/bin/zip -r -y MuseMultiAccount-v0.1.ipa Payload
+          ls -lh MuseMultiAccount-v0.1.ipa
+          unzip -l MuseMultiAccount-v0.1.ipa | head -30
+          # Verifikasi minimal: Info.plist di dalam .app + binary ada.
+          unzip -p MuseMultiAccount-v0.1.ipa "Payload/MuseMultiAccount.app/Info.plist" | strings | grep -E "com.masdien.musemulti.ios|0.1" | head -5
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuseMultiAccount-ipa
+          path: MuseMultiAccount-v0.1.ipa
+
+      - name: Publish Release v0.1
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1
+          name: "v0.1 — iOS (IPA unsigned, untuk sideload)"
+          body: |
+            Muse Multi-Account v0.1 untuk iOS — port fitur Android v0.22
+            (dashboard, 10 akun terpisah, notifikasi selesai menjawab,
+            badge, cek update, download file).
+
+            PENTING: IPA ini TIDAK DITANDATANGANI (unsigned). IPA tidak
+            bisa dipasang langsung dari link seperti APK Android.
+            Cara memasang ada di README.md (TestFlight/App Store butuh
+            Apple Developer Program $99/tahun; sideload via AltStore /
+            Sideloadly dengan Apple ID gratis, sertifikat 7 hari;
+            atau build dari Xcode via kabel USB).
+
+            Belum teruji di iPhone nyata — build ini baru terverifikasi
+            lolos kompilasi + IPA terbentuk di GitHub Actions.
+          files: MuseMultiAccount-v0.1.ipa
+          fail_on_unmatched_files: true
