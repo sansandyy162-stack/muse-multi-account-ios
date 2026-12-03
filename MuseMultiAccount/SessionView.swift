@@ -52,7 +52,7 @@ struct SessionView: View {
                             showDownloadBanner = false
                         }
                         .font(.subheadline.bold())
-                        .foregroundColor(.accent)
+                        .foregroundColor(.appAccent)
                     }
                     .padding(12)
                     .background(Color.surface)

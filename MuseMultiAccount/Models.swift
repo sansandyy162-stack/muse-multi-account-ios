@@ -21,7 +21,7 @@ extension Color {
     static let appBackground = Color(hex: "0F1014")
     static let surface = Color(hex: "1B1E24")
     static let surfaceBorder = Color(hex: "2A2E37")
-    static let accent = Color(hex: "6C8CFF")
+    static let appAccent = Color(hex: "6C8CFF")
     static let textPrimary = Color.white
     static let textSecondary = Color(hex: "9AA0AE")
     static let badgeOnline = Color(hex: "34C759")

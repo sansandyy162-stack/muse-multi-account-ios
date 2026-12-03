@@ -28,10 +28,12 @@ struct DashboardView: View {
         _ = appState.statsTick
         let stats = Dictionary(uniqueKeysWithValues:
             appState.accounts.map { ($0.slotId, DashboardStore.getStats($0.slotId)) })
-        let activeSlotId = appState.accounts
-            .max(by: { (stats[$0.slotId]?.lastOpenedAt ?? 0) < (stats[$1.slotId]?.lastOpenedAt ?? 0) })?
-            .slotId
-            .flatMap { (stats[$0]?.lastOpenedAt ?? 0) > 0 ? $0 : nil }
+        let activeSlotId: String? = {
+            guard let top = appState.accounts.max(by: {
+                (stats[$0.slotId]?.lastOpenedAt ?? 0) < (stats[$1.slotId]?.lastOpenedAt ?? 0)
+            }) else { return nil }
+            return (stats[top.slotId]?.lastOpenedAt ?? 0) > 0 ? top.slotId : nil
+        }()
         return appState.accounts.sorted { a, b in
             let sa = stats[a.slotId] ?? DashboardStore.Stats()
             let sb = stats[b.slotId] ?? DashboardStore.Stats()
@@ -169,7 +171,7 @@ struct DashboardView: View {
                 .font(.system(size: 30, weight: .bold))
                 .foregroundColor(.white)
                 .frame(width: 64, height: 64)
-                .background(Color.accent)
+                .background(Color.appAccent)
                 .cornerRadius(16)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Muse").font(.system(size: 26, weight: .bold)).foregroundColor(.textPrimary)
@@ -210,7 +212,7 @@ struct DashboardView: View {
                     .foregroundColor(.white)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .background(Color.accent)
+                    .background(Color.appAccent)
                     .cornerRadius(8)
             }
             .padding(16)
@@ -262,7 +264,7 @@ struct DashboardView: View {
                 statusPill(stats.loggedIn ? "Online" : "Perlu login",
                            color: stats.loggedIn ? .badgeOnline : .badgeOffline)
                 if isActive {
-                    statusPill("AKTIF", color: .accent)
+                    statusPill("AKTIF", color: .appAccent)
                 }
                 Button("×") {
                     selectedAccount = account
@@ -319,7 +321,7 @@ struct DashboardView: View {
         .foregroundColor(.white)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
-        .background(Color.accent)
+        .background(Color.appAccent)
         .cornerRadius(12)
         .padding(.top, 8)
     }
@@ -457,7 +459,7 @@ struct AccountActionButtonStyle: ButtonStyle {
             .foregroundColor(filled ? .white : .textPrimary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(filled ? Color.accent : Color.surface)
+            .background(filled ? Color.appAccent : Color.surface)
             .cornerRadius(8)
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
